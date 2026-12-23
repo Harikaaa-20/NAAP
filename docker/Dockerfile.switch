@@ -1,0 +1,29 @@
+FROM python:3.11-slim
+
+LABEL maintainer="Network Automation Team"
+LABEL description="Arista cEOS-lab Switch eAPI Service Container"
+
+# Install OpenSSL and curl for SSL certificate generation and health checks
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        openssl \
+        curl \
+        net-tools \
+        procps && \
+    rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Copy configuration and eAPI engine
+COPY configs/startup-config /mnt/flash/startup-config
+COPY docker/ceos_eapi_server.py /app/ceos_eapi_server.py
+RUN chmod +x /app/ceos_eapi_server.py
+
+# Expose HTTPS (443) and HTTP (80)
+EXPOSE 443 80
+
+HEALTHCHECK --interval=10s --timeout=5s --start-period=5s --retries=3 \
+    CMD curl -k -s -f https://localhost:443/health || exit 1
+
+ENTRYPOINT ["python", "/app/ceos_eapi_server.py"]
+

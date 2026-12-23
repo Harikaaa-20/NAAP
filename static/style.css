@@ -1,0 +1,432 @@
+/* ========================================================
+   Cisco DNA Center (Catalyst Center) Theme Stylesheet
+   Design Language: Cisco Enterprise Network Design System
+   ======================================================== */
+
+:root {
+    --cisco-navy-dark: #00172D;
+    --cisco-navy-nav: #061828;
+    --cisco-navy-card: #0A2239;
+    --cisco-cyan: #00BCEB;
+    --cisco-blue: #049FD9;
+    --cisco-blue-hover: #0380b0;
+    --cisco-dark-blue: #005073;
+    --cisco-light-bg: #EDF1F5;
+    --cisco-card-bg: #FFFFFF;
+    --cisco-border: #D2D9E1;
+    --cisco-text-main: #1D2E3D;
+    --cisco-text-muted: #64748B;
+    --cisco-success: #138A07;
+    --cisco-success-bg: #E8F5E9;
+    --cisco-warning: #D97706;
+    --cisco-danger: #D9381E;
+    --terminal-bg: #0D141F;
+    --terminal-header: #152233;
+    --terminal-text: #E2E8F0;
+}
+
+body.dnac-body {
+    background-color: var(--cisco-light-bg);
+    color: var(--cisco-text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    overflow-x: hidden;
+}
+
+/* Cisco DNA Top Header */
+.dnac-header {
+    background-color: var(--cisco-navy-dark);
+    min-height: 64px;
+    height: auto;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--cisco-cyan);
+    position: sticky;
+    top: 0;
+    z-index: 1050;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+.cisco-logo-box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.dnac-brand-title {
+    color: #FFFFFF;
+    font-weight: 700;
+    font-size: 0.95rem;
+    letter-spacing: 0.01em;
+    line-height: 1.25;
+    white-space: nowrap;
+}
+
+.dnac-brand-subtitle {
+    color: var(--cisco-cyan);
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.bg-navy-light {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+/* Search Box */
+.dnac-search-box {
+    background-color: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 20px;
+    padding: 4px 12px;
+    transition: all 0.2s ease;
+}
+
+.dnac-search-box:focus-within {
+    background-color: #FFFFFF;
+    border-color: var(--cisco-cyan);
+    box-shadow: 0 0 0 2px rgba(0, 188, 235, 0.25);
+}
+
+.dnac-search-box input {
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #FFFFFF;
+    font-size: 0.82rem;
+    width: 220px;
+}
+
+.dnac-search-box:focus-within input {
+    color: var(--cisco-text-main);
+}
+
+.dnac-search-box input::placeholder {
+    color: rgba(255, 255, 255, 0.55);
+}
+
+/* Header Pills */
+.dnac-health-pill, .dnac-issues-pill {
+    background-color: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 16px;
+    font-size: 0.8rem;
+}
+
+/* User Avatar */
+.dnac-avatar-box {
+    width: 32px;
+    height: 32px;
+    background-color: var(--cisco-cyan);
+    border-radius: 50%;
+    font-size: 0.75rem;
+    color: #00172D;
+    cursor: pointer;
+    border: 2px solid rgba(255, 255, 255, 0.4);
+}
+
+/* Workspace Layout */
+.dnac-workspace {
+    display: flex;
+    flex: 1 0 auto;
+    min-height: calc(100vh - 64px - 38px);
+}
+
+/* Left Sidebar Rail */
+.dnac-sidebar {
+    width: 250px;
+    background-color: var(--cisco-navy-nav);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+    transition: transform 0.3s ease;
+}
+
+.dnac-nav-section-title {
+    padding: 16px 20px 8px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.45);
+    letter-spacing: 0.08em;
+}
+
+.dnac-nav .nav-link {
+    color: #A0B2C6;
+    font-size: 0.88rem;
+    font-weight: 500;
+    padding: 12px 20px;
+    border-left: 3px solid transparent;
+    transition: all 0.2s ease;
+}
+
+.dnac-nav .nav-link:hover {
+    color: #FFFFFF;
+    background-color: rgba(255, 255, 255, 0.05);
+}
+
+.dnac-nav .nav-link.active {
+    color: #FFFFFF;
+    background-color: rgba(0, 188, 235, 0.12);
+    border-left: 3px solid var(--cisco-cyan);
+    font-weight: 600;
+}
+
+.dnac-nav .nav-link.active .nav-icon {
+    color: var(--cisco-cyan);
+}
+
+.nav-icon {
+    width: 18px;
+    text-align: center;
+    font-size: 0.95rem;
+}
+
+/* Main Content Area */
+.dnac-main-content {
+    flex: 1;
+    overflow-y: auto;
+}
+
+/* Cisco DNA Cards */
+.dnac-card {
+    background-color: var(--cisco-card-bg);
+    border: 1px solid var(--cisco-border);
+    border-radius: 6px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    transition: box-shadow 0.2s ease;
+}
+
+.dnac-card:hover {
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+}
+
+.dnac-card-title {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--cisco-text-muted);
+}
+
+/* Circular Health Gauges */
+.health-gauge-circle {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    border: 4px solid #10B981;
+    background-color: #ECFDF5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.05rem;
+}
+
+.device-score-badge {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.88rem;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.12);
+}
+
+.device-icon-box {
+    width: 46px;
+    height: 46px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Pulse animation for network health */
+.pulse-indicator {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+    position: relative;
+}
+
+.pulse-indicator::after {
+    content: '';
+    position: absolute;
+    top: -2px;
+    left: -2px;
+    right: -2px;
+    bottom: -2px;
+    border-radius: 50%;
+    background-color: inherit;
+    opacity: 0.7;
+    animation: pulse 1.8s infinite;
+}
+
+@keyframes pulse {
+    0% { transform: scale(1); opacity: 0.7; }
+    70% { transform: scale(2.4); opacity: 0; }
+    100% { transform: scale(2.4); opacity: 0; }
+}
+
+/* Cisco Style Tables */
+.dnac-table th {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--cisco-text-muted);
+    border-bottom: 2px solid var(--cisco-border);
+    padding: 10px 14px;
+}
+
+.dnac-table td {
+    padding: 12px 14px;
+    border-bottom: 1px solid #EAEFF5;
+    font-size: 0.88rem;
+}
+
+/* Action Buttons */
+.btn-action {
+    font-weight: 600;
+    font-size: 0.85rem;
+    padding: 0.42rem 0.88rem;
+    border-radius: 4px;
+    transition: all 0.15s ease-in-out;
+}
+
+.btn-action:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+/* Cisco Terminal Console */
+.bg-navy-header {
+    background-color: var(--terminal-header) !important;
+}
+
+.terminal-dots .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+.terminal-dots .red { background-color: #EF4444; }
+.terminal-dots .yellow { background-color: #F59E0B; }
+.terminal-dots .green { background-color: #10B981; }
+
+.result-card {
+    background-color: var(--terminal-bg);
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.code-box {
+    background-color: var(--terminal-bg);
+    color: var(--terminal-text);
+    font-family: "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    max-height: 380px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.code-box::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+.code-box::-webkit-scrollbar-track {
+    background: #0D141F;
+}
+
+.code-box::-webkit-scrollbar-thumb {
+    background: #253346;
+    border-radius: 3px;
+}
+
+/* Loading Overlay */
+.loading-overlay {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(13, 20, 31, 0.85);
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(2px);
+}
+
+/* Topology Styles */
+.topology-node-card {
+    transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.topology-node-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--cisco-cyan) !important;
+}
+
+.node-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.interlink-line {
+    height: 3px;
+    background: linear-gradient(90deg, #10B981 0%, #00BCEB 100%);
+    border-radius: 2px;
+}
+
+/* Cisco Footer */
+.dnac-footer {
+    background-color: #FFFFFF;
+    height: 38px;
+    font-size: 0.75rem;
+}
+
+/* Syntax Highlighting for JSON */
+.json-key { color: #58A6FF; font-weight: 600; }
+.json-string { color: #7EE787; }
+.json-number { color: #79C0FF; }
+.json-boolean { color: #FF7B72; font-weight: bold; }
+.json-null { color: #FFA657; font-style: italic; }
+
+/* Responsive adjustments */
+@media (max-width: 991.98px) {
+    .dnac-sidebar {
+        position: fixed;
+        top: 64px;
+        bottom: 0;
+        left: 0;
+        z-index: 1040;
+        transform: translateX(-100%);
+    }
+    .dnac-sidebar.show {
+        transform: translateX(0);
+    }
+    .dnac-brand-title {
+        font-size: 0.88rem;
+    }
+}
+
+@media (max-width: 576px) {
+    .dnac-brand-subtitle {
+        display: none;
+    }
+}

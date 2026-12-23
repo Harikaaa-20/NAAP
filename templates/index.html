@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }}</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome 6 Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <!-- Chart.js for Cisco DNA Assurance Analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+    <!-- Custom Cisco DNA Center Theme -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="dnac-body">
+
+    <!-- Cisco DNA Center Top Header -->
+    <header class="dnac-header d-flex align-items-center justify-content-between px-3 px-lg-4">
+        <div class="d-flex align-items-center gap-3">
+            <button class="btn btn-link text-white p-0 d-lg-none" id="sidebar-toggle" onclick="toggleSidebar()">
+                <i class="fa-solid fa-bars fs-5"></i>
+            </button>
+            <div class="d-flex align-items-center gap-2">
+                <!-- Cisco Style Logo SVG -->
+                <div class="cisco-logo-box">
+                    <svg width="28" height="18" viewBox="0 0 74 38" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M4 14V24M12 7V31M20 14V24M28 2V36M36 14V24M44 2V36M52 14V24M60 7V31M68 14V24" stroke="#00BCEB" stroke-width="5" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div class="d-flex flex-column justify-content-center py-1">
+                    <span class="dnac-brand-title">Network Automation & Assurance Platform (NAAP)</span>
+                    <span class="dnac-brand-subtitle">Enterprise SD-WAN Multi-Vendor Orchestration</span>
+                </div>
+            </div>
+            
+            <!-- Network Hierarchy Breadcrumb -->
+            <div class="dnac-breadcrumb d-none d-xl-flex align-items-center gap-1 ms-3">
+                <span class="badge bg-dark-subtle text-light border-0"><i class="fa-solid fa-earth-americas me-1 text-info"></i>Global</span>
+                <i class="fa-solid fa-chevron-right text-muted small"></i>
+                <span class="text-light-50 small">San Jose DC</span>
+                <i class="fa-solid fa-chevron-right text-muted small"></i>
+                <span class="text-info small fw-semibold">SD-WAN Fabric (172.20.0.0/16)</span>
+            </div>
+        </div>
+
+        <!-- Global Search & System KPIs -->
+        <div class="d-flex align-items-center gap-2 gap-md-3">
+            <!-- Global Quick Search -->
+            <div class="dnac-search-box d-none d-md-flex align-items-center">
+                <i class="fa-solid fa-magnifying-glass text-muted me-2"></i>
+                <input type="text" id="global-search" placeholder="Search devices, CLI, IP, or VLAN..." onkeyup="filterDevices(this.value)">
+                <span class="badge bg-secondary-subtle text-secondary small py-1">Ctrl+K</span>
+            </div>
+
+            <!-- Health Summary Pill -->
+            <div class="dnac-health-pill d-none d-sm-flex align-items-center gap-2 px-3 py-1">
+                <span class="pulse-indicator bg-success"></span>
+                <span class="small fw-semibold text-white">Network Health: <strong id="header-health-score" class="text-success">98%</strong> Good</span>
+            </div>
+
+            <!-- Issues / Alarms Pill -->
+            <div class="dnac-issues-pill d-none d-md-flex align-items-center gap-2 px-3 py-1">
+                <i class="fa-solid fa-triangle-exclamation text-warning"></i>
+                <span class="small text-white">Issues: <strong class="text-warning" id="header-issues-count">2 Info</strong></span>
+            </div>
+
+            <!-- Live Clock -->
+            <span class="badge bg-navy-light text-light px-3 py-2 small d-none d-lg-inline-block">
+                <i class="fa-regular fa-clock me-1 text-info"></i> <span id="live-time">--:--:--</span>
+            </span>
+
+            <!-- Sync Telemetry Button -->
+            <button class="btn btn-sm btn-outline-info d-flex align-items-center gap-1 py-1 px-2" onclick="refreshAllTelemetry()" title="Refresh Telemetry">
+                <i class="fa-solid fa-arrows-rotate" id="refresh-spinner"></i>
+                <span class="d-none d-sm-inline">Sync</span>
+            </button>
+
+            <!-- User Avatar Profile -->
+            <div class="dnac-avatar-box d-flex align-items-center justify-content-center text-white fw-bold">
+                AD
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace Container: Sidebar + Content -->
+    <div class="dnac-workspace">
+
+        <!-- Cisco DNA Left Sidebar Navigation -->
+        <aside class="dnac-sidebar" id="dnac-sidebar">
+            <div class="dnac-nav-section-title">PLATFORM NAVIGATION</div>
+            <nav class="nav flex-column dnac-nav">
+                <a class="nav-link active d-flex align-items-center gap-3" href="#tab-assurance" data-dnac-tab="assurance" onclick="switchDnacTab('assurance', this)">
+                    <i class="fa-solid fa-chart-line nav-icon"></i>
+                    <span>Assurance & Analytics</span>
+                </a>
+                <a class="nav-link d-flex align-items-center gap-3" href="#tab-inventory" data-dnac-tab="inventory" onclick="switchDnacTab('inventory', this)">
+                    <i class="fa-solid fa-boxes-stacked nav-icon"></i>
+                    <span>Device Inventory</span>
+                </a>
+                <a class="nav-link d-flex align-items-center gap-3" href="#tab-router" data-dnac-tab="router" onclick="switchDnacTab('router', this)">
+                    <i class="fa-solid fa-route nav-icon"></i>
+                    <span>Router Ops (Netmiko)</span>
+                </a>
+                <a class="nav-link d-flex align-items-center gap-3" href="#tab-switch" data-dnac-tab="switch" onclick="switchDnacTab('switch', this)">
+                    <i class="fa-solid fa-network-wired nav-icon"></i>
+                    <span>Switch Ops (NAPALM)</span>
+                </a>
+                <a class="nav-link d-flex align-items-center gap-3" href="#tab-controller" data-dnac-tab="controller" onclick="switchDnacTab('controller', this)">
+                    <i class="fa-solid fa-microchip nav-icon"></i>
+                    <span>FastAPI Controller</span>
+                </a>
+                <a class="nav-link d-flex align-items-center gap-3" href="#tab-topology" data-dnac-tab="topology" onclick="switchDnacTab('topology', this)">
+                    <i class="fa-solid fa-diagram-project nav-icon"></i>
+                    <span>Fabric Topology</span>
+                </a>
+            </nav>
+
+            <div class="dnac-sidebar-footer mt-auto p-3">
+                <div class="p-2 rounded bg-navy-light border border-secondary border-opacity-25">
+                    <div class="d-flex align-items-center justify-content-between mb-1">
+                        <span class="small text-muted fw-semibold">SD-WAN FABRIC</span>
+                        <span class="badge bg-success-subtle text-success small py-0">Online</span>
+                    </div>
+                    <div class="small text-light-50 font-monospace">Subnet: 172.20.0.0/16</div>
+                    <div class="small text-light-50 font-monospace">Controller: :8000</div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="dnac-main-content p-3 p-lg-4">
+
+            <!-- ========================================================================= -->
+            <!-- TAB 1: ASSURANCE & ANALYTICS (DEFAULT VIEW)                               -->
+            <!-- ========================================================================= -->
+            <div class="dnac-tab-pane" id="pane-assurance">
+                
+                <!-- Cisco DNA Top Health & KPI Banner -->
+                <div class="row g-3 mb-4">
+                    <!-- Network Health Score Card -->
+                    <div class="col-12 col-md-6 col-xl-3">
+                        <div class="dnac-card h-100 p-3 d-flex flex-column justify-content-between">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="dnac-card-title">NETWORK HEALTH SCORE</span>
+                                <span class="badge bg-success-subtle text-success border border-success border-opacity-25 px-2">Good</span>
+                            </div>
+                            <div class="d-flex align-items-center gap-3 my-2">
+                                <div class="health-gauge-circle text-success fw-bold" id="gauge-network-score">
+                                    98%
+                                </div>
+                                <div>
+                                    <h4 class="mb-0 fw-bold text-dark">98<span class="fs-6 text-muted">/100</span></h4>
+                                    <span class="small text-muted">3 of 3 Devices Healthy</span>
+                                </div>
+                            </div>
+                            <div class="progress dnac-progress mt-2" style="height: 6px;">
+                                <div class="progress-bar bg-success" style="width: 98%"></div>
+                                <div class="progress-bar bg-warning" style="width: 2%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Core Router Health -->
+                    <div class="col-12 col-md-6 col-xl-3">
+                        <div class="dnac-card h-100 p-3 d-flex flex-column justify-content-between">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="dnac-card-title">ROUTER (FRRouting)</span>
+                                <span class="badge bg-success-subtle text-success border border-success border-opacity-25 px-2" id="badge-router-health">100% Good</span>
+                            </div>
+                            <div class="d-flex align-items-center justify-content-between my-2">
+                                <div>
+                                    <h5 class="mb-0 fw-bold text-dark">FRR-Core-Router-01</h5>
+                                    <span class="small text-muted font-monospace"><i class="fa-solid fa-network-wired me-1 text-primary"></i>172.20.0.20:22</span>
+                                </div>
+                                <div class="device-score-badge bg-success text-white">100</div>
+                            </div>
+                            <div class="small text-muted d-flex justify-content-between border-top pt-2 mt-1">
+                                <span>OSPF: Area 0</span>
+                                <span>BGP: AS 65001</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ToR Switch Health -->
+                    <div class="col-12 col-md-6 col-xl-3">
+                        <div class="dnac-card h-100 p-3 d-flex flex-column justify-content-between">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="dnac-card-title">SWITCH (Arista cEOS)</span>
+                                <span class="badge bg-success-subtle text-success border border-success border-opacity-25 px-2" id="badge-switch-health">100% Good</span>
+                            </div>
+                            <div class="d-flex align-items-center justify-content-between my-2">
+                                <div>
+                                    <h5 class="mb-0 fw-bold text-dark">ceos-switch-01</h5>
+                                    <span class="small text-muted font-monospace"><i class="fa-solid fa-lock me-1 text-info"></i>172.20.0.30:443</span>
+                                </div>
+                                <div class="device-score-badge bg-info text-white">100</div>
+                            </div>
+                            <div class="small text-muted d-flex justify-content-between border-top pt-2 mt-1">
+                                <span>eAPI: HTTPS 443</span>
+                                <span>VLANs: 4 Active</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Controller Orchestrator Health -->
+                    <div class="col-12 col-md-6 col-xl-3">
+                        <div class="dnac-card h-100 p-3 d-flex flex-column justify-content-between">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="dnac-card-title">CONTROLLER (FastAPI)</span>
+                                <span class="badge bg-success-subtle text-success border border-success border-opacity-25 px-2">Operational</span>
+                            </div>
+                            <div class="d-flex align-items-center justify-content-between my-2">
+                                <div>
+                                    <h5 class="mb-0 fw-bold text-dark">FastAPI Controller</h5>
+                                    <span class="small text-muted font-monospace"><i class="fa-solid fa-microchip me-1 text-primary"></i>172.20.0.10:8000</span>
+                                </div>
+                                <div class="device-score-badge bg-primary text-white">95</div>
+                            </div>
+                            <div class="small text-muted d-flex justify-content-between border-top pt-2 mt-1">
+                                <span>API Status: 200 OK</span>
+                                <span>Latency: ~0.4 ms</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cisco DNA Analytics Charts Grid -->
+                <div class="row g-3 mb-4">
+                    <!-- Analytics Chart 1: Bandwidth & Throughput Telemetry -->
+                    <div class="col-12 col-lg-8">
+                        <div class="dnac-card p-3 h-100">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <div>
+                                    <h6 class="mb-0 fw-bold text-dark"><i class="fa-solid fa-wave-square me-2 text-primary"></i>Fabric Traffic Throughput Telemetry</h6>
+                                    <span class="small text-muted">Real-time Ingress & Egress bandwidth across SD-WAN core interfaces</span>
+                                </div>
+                                <div class="btn-group btn-group-sm">
+                                    <button class="btn btn-outline-secondary active btn-sm" onclick="toggleTimeWindow('15m')">15m</button>
+                                    <button class="btn btn-outline-secondary btn-sm" onclick="toggleTimeWindow('1h')">1h</button>
+                                    <button class="btn btn-outline-secondary btn-sm" onclick="toggleTimeWindow('24h')">24h</button>
+                                </div>
+                            </div>
+                            <div style="height: 260px; position: relative;">
+                                <canvas id="chart-throughput"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Analytics Chart 2: Device Health Distribution Donut -->
+                    <div class="col-12 col-lg-4">
+                        <div class="dnac-card p-3 h-100">
+                            <div class="mb-3">
+                                <h6 class="mb-0 fw-bold text-dark"><i class="fa-solid fa-heart-pulse me-2 text-danger"></i>Health Distribution</h6>
+                                <span class="small text-muted">Device categorization by Assurance policy</span>
+                            </div>
+                            <div style="height: 200px; position: relative;" class="d-flex align-items-center justify-content-center">
+                                <canvas id="chart-health-distribution"></canvas>
+                            </div>
+                            <div class="d-flex justify-content-around text-center mt-3 pt-2 border-top">
+                                <div>
+                                    <span class="badge bg-success-subtle text-success p-1 px-2 d-block mb-1">Good (3)</span>
+                                    <span class="small text-muted fw-semibold">100%</span>
+                                </div>
+                                <div>
+                                    <span class="badge bg-warning-subtle text-warning p-1 px-2 d-block mb-1">Fair (0)</span>
+                                    <span class="small text-muted fw-semibold">0%</span>
+                                </div>
+                                <div>
+                                    <span class="badge bg-danger-subtle text-danger p-1 px-2 d-block mb-1">Poor (0)</span>
+                                    <span class="small text-muted fw-semibold">0%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Analytics Row 2: Latency Matrix & Interface Distribution -->
+                <div class="row g-3 mb-4">
+                    <!-- Analytics Chart 3: Device Latency & RTT -->
+                    <div class="col-12 col-lg-6">
+                        <div class="dnac-card p-3 h-100">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <div>
+                                    <h6 class="mb-0 fw-bold text-dark"><i class="fa-solid fa-gauge-high me-2 text-info"></i>Device Response Time & Round-Trip Latency</h6>
+                                    <span class="small text-muted">REST API, SSH, and eAPI communication round-trip times (ms)</span>
+                                </div>
+                                <span class="badge bg-info-subtle text-info">Avg: 6.4 ms</span>
+                            </div>
+                            <div style="height: 220px; position: relative;">
+                                <canvas id="chart-latency"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Analytics Chart 4: Interface Distribution -->
+                    <div class="col-12 col-lg-6">
+                        <div class="dnac-card p-3 h-100">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <div>
+                                    <h6 class="mb-0 fw-bold text-dark"><i class="fa-solid fa-pie-chart me-2 text-warning"></i>Interface Packet Distribution</h6>
+                                    <span class="small text-muted">Traffic distribution across active network interfaces</span>
+                                </div>
+                                <span class="badge bg-warning-subtle text-warning">Active Links: 4</span>
+                            </div>
+                            <div style="height: 220px; position: relative;">
+                                <canvas id="chart-interfaces"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cisco DNA Center Top Alarms & Open Issues -->
+                <div class="dnac-card p-3">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="fa-solid fa-bell text-warning fs-5"></i>
+                            <h6 class="mb-0 fw-bold text-dark">Active Alarms & Fabric Issues</h6>
+                            <span class="badge bg-warning-subtle text-warning border px-2">2 Informational</span>
+                        </div>
+                        <span class="small text-muted">Auto-refreshed via Cisco Assurance Telemetry</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0 dnac-table">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Severity</th>
+                                    <th>Issue ID</th>
+                                    <th>Description</th>
+                                    <th>Affected Device</th>
+                                    <th>Timestamp</th>
+                                    <th>Suggested Remediation</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><span class="badge bg-info-subtle text-info px-2 py-1"><i class="fa-solid fa-circle-info me-1"></i>INFO</span></td>
+                                    <td class="font-monospace small">ISS-101</td>
+                                    <td class="fw-semibold">BGP Neighbor Adjacency Established</td>
+                                    <td><span class="badge bg-light text-dark border">frr-router-01 &harr; ceos-switch-01</span></td>
+                                    <td class="small text-muted">Just now</td>
+                                    <td><span class="small text-muted">BGP peering is operational over 172.20.0.0/16.</span></td>
+                                </tr>
+                                <tr>
+                                    <td><span class="badge bg-info-subtle text-info px-2 py-1"><i class="fa-solid fa-circle-info me-1"></i>INFO</span></td>
+                                    <td class="font-monospace small">ISS-102</td>
+                                    <td class="fw-semibold">OSPF Backbone Area 0.0.0.0 Advertised</td>
+                                    <td><span class="badge bg-light text-dark border">frr-router-01</span></td>
+                                    <td class="small text-muted">2 mins ago</td>
+                                    <td><span class="small text-muted">Zebra router-id 172.20.0.20 actively broadcasting LSA.</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- ========================================================================= -->
+            <!-- TAB 2: DEVICE INVENTORY (PROVISION)                                      -->
+            <!-- ========================================================================= -->
+            <div class="dnac-tab-pane d-none" id="pane-inventory">
+                <div class="dnac-card p-3 mb-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                        <div>
+                            <h5 class="mb-0 fw-bold text-dark"><i class="fa-solid fa-boxes-stacked me-2 text-primary"></i>Fabric Device Inventory</h5>
+                            <span class="small text-muted">Discovered devices, management protocols, and reachability status</span>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-sm btn-primary d-flex align-items-center gap-1" onclick="executeAction('controller', '/controller/devices', 'GET')">
+                                <i class="fa-solid fa-rotate me-1"></i> Refresh Inventory
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle dnac-table" id="inventory-table">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Health</th>
+                                    <th>Device Name</th>
+                                    <th>IP Address</th>
+                                    <th>Role / Type</th>
+                                    <th>Platform / Software</th>
+                                    <th>Management Protocol</th>
+                                    <th>Reachability</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inventory-tbody">
+                                <tr>
+                                    <td><div class="device-score-badge bg-success text-white">100</div></td>
+                                    <td>
+                                        <div class="fw-bold">FRR-Core-Router-01</div>
+                                        <span class="small text-muted font-monospace">router-01</span>
+                                    </td>
+                                    <td class="font-monospace small fw-bold">172.20.0.20</td>
+                                    <td><span class="badge bg-success-subtle text-success">Core Router</span></td>
+                                    <td class="small">FRRouting v8.5.2 (Zebra/OSPF/BGP)</td>
+                                    <td><span class="badge bg-light text-dark border">Netmiko SSH :22</span></td>
+                                    <td><span class="badge bg-success px-2"><i class="fa-solid fa-check me-1"></i>Reachable</span></td>
+                                    <td>
+                                        <button class="btn btn-sm btn-outline-primary" onclick="switchDnacTab('router', document.querySelector('[data-dnac-tab=router]'))">
+                                            Manage <i class="fa-solid fa-arrow-right ms-1"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><div class="device-score-badge bg-info text-white">100</div></td>
+                                    <td>
+                                        <div class="fw-bold">Arista-cEOS-Switch-01</div>
+                                        <span class="small text-muted font-monospace">switch-01</span>
+                                    </td>
+                                    <td class="font-monospace small fw-bold">172.20.0.30</td>
+                                    <td><span class="badge bg-info-subtle text-info">ToR Switch</span></td>
+                                    <td class="small">Arista EOS 4.28.0F (cEOSLab)</td>
+                                    <td><span class="badge bg-light text-dark border">NAPALM eAPI :443</span></td>
+                                    <td><span class="badge bg-success px-2"><i class="fa-solid fa-check me-1"></i>Reachable</span></td>
+                                    <td>
+                                        <button class="btn btn-sm btn-outline-info" onclick="switchDnacTab('switch', document.querySelector('[data-dnac-tab=switch]'))">
+                                            Manage <i class="fa-solid fa-arrow-right ms-1"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><div class="device-score-badge bg-primary text-white">95</div></td>
+                                    <td>
+                                        <div class="fw-bold">FastAPI-Network-Controller</div>
+                                        <span class="small text-muted font-monospace">controller-01</span>
+                                    </td>
+                                    <td class="font-monospace small fw-bold">172.20.0.10</td>
+                                    <td><span class="badge bg-primary-subtle text-primary">Controller</span></td>
+                                    <td class="small">Python 3.11 / FastAPI REST</td>
+                                    <td><span class="badge bg-light text-dark border">HTTP REST :8000</span></td>
+                                    <td><span class="badge bg-success px-2"><i class="fa-solid fa-check me-1"></i>Reachable</span></td>
+                                    <td>
+                                        <button class="btn btn-sm btn-outline-secondary" onclick="switchDnacTab('controller', document.querySelector('[data-dnac-tab=controller]'))">
+                                            Manage <i class="fa-solid fa-arrow-right ms-1"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========================================================================= -->
+            <!-- TAB 3: ROUTER OPERATIONS (NETMIKO / FRROUTING)                            -->
+            <!-- ========================================================================= -->
+            <div class="dnac-tab-pane d-none" id="pane-router">
+                <div class="dnac-card p-3 mb-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 border-bottom mb-3">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="device-icon-box bg-success-subtle text-success">
+                                <i class="fa-solid fa-route fs-4"></i>
+                            </div>
+                            <div>
+                                <h5 class="mb-0 fw-bold text-dark">FRRouting Core Router Operations</h5>
+                                <span class="small text-muted font-monospace">Driver: Netmiko SSH &bull; Host: {{ router_host }}:{{ router_port }} &bull; vtysh CLI</span>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-sm btn-outline-success" id="btn-router-connect" onclick="executeAction('router', '/router/connect', 'POST')">
+                                <i class="fa-solid fa-plug me-1"></i> Connect Router
+                            </button>
+                            <button class="btn btn-sm btn-outline-secondary" id="btn-router-disconnect" onclick="executeAction('router', '/router/disconnect', 'POST')">
+                                <i class="fa-solid fa-power-off me-1"></i> Disconnect
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Command Action Bar -->
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <button class="btn btn-success btn-action" id="btn-router-routes" onclick="executeAction('router', '/router/routes', 'GET')">
+                            <i class="fa-solid fa-signs-post me-1"></i> Show IP Route
+                        </button>
+                        <button class="btn btn-outline-success btn-action" id="btn-router-interfaces" onclick="executeAction('router', '/router/interfaces', 'GET')">
+                            <i class="fa-solid fa-network-wired me-1"></i> Show Interfaces
+                        </button>
+                        <button class="btn btn-outline-success btn-action" id="btn-router-version" onclick="executeAction('router', '/router/version', 'GET')">
+                            <i class="fa-solid fa-circle-info me-1"></i> Show Version
+                        </button>
+                    </div>
+
+                    <!-- Cisco DNA Policy / Loopback Provisioning Card -->
+                    <div class="card bg-light border p-3 mb-3 rounded">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <i class="fa-solid fa-sliders text-success"></i>
+                            <span class="fw-bold small text-dark text-uppercase">Cisco DNA Interface Provisioning Workflow</span>
+                        </div>
+                        <div class="row g-2 align-items-center">
+                            <div class="col-12 col-md-3">
+                                <label class="form-label small fw-semibold text-secondary mb-1">Loopback Interface Name</label>
+                                <input type="text" class="form-control form-control-sm" id="router-loopback-name" value="lo100" placeholder="e.g. lo100">
+                            </div>
+                            <div class="col-12 col-md-4">
+                                <label class="form-label small fw-semibold text-secondary mb-1">IPv4 Address / Prefix (CIDR)</label>
+                                <input type="text" class="form-control form-control-sm" id="router-loopback-ip" value="10.10.10.10/32" placeholder="e.g. 10.10.10.10/32">
+                            </div>
+                            <div class="col-12 col-md-5 d-flex gap-2 align-items-end pt-md-4">
+                                <button class="btn btn-success btn-sm flex-fill fw-semibold" id="btn-router-cfg-loopback" onclick="configureRouterLoopback()">
+                                    <i class="fa-solid fa-cloud-arrow-up me-1"></i> Deploy Interface (CLI)
+                                </button>
+                                <button class="btn btn-outline-success btn-sm flex-fill fw-semibold" id="btn-router-vfy-loopback" onclick="verifyRouterLoopback()">
+                                    <i class="fa-solid fa-circle-check me-1"></i> Verify in Routing Table
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Cisco Dark Mode Terminal Console -->
+                    <div class="result-container" id="container-router">
+                        <div class="result-card card border">
+                            <div class="card-header bg-navy-header d-flex justify-content-between align-items-center py-2">
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="terminal-dots d-flex gap-1">
+                                        <span class="dot red"></span>
+                                        <span class="dot yellow"></span>
+                                        <span class="dot green"></span>
+                                    </div>
+                                    <span class="fw-semibold text-light small font-monospace ms-2">
+                                        admin@frr-router-01: vtysh &bull; <span id="label-router">Idle</span>
+                                    </span>
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="badge bg-secondary" id="status-router">READY</span>
+                                    <span class="badge bg-dark text-muted border small font-monospace" id="time-router">--:--:--</span>
+                                    <button class="btn btn-sm btn-link text-light text-decoration-none py-0" onclick="copyResult('output-router')" title="Copy Output">
+                                        <i class="fa-regular fa-copy"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="card-body p-0 position-relative">
+                                <div class="loading-overlay d-none" id="loader-router">
+                                    <div class="spinner-border text-success" role="status">
+                                        <span class="visually-hidden">Loading...</span>
+                                    </div>
+                                    <span class="ms-2 fw-semibold text-light">Executing SSH command via Netmiko on FRRouting...</span>
+                                </div>
+                                <div class="alert alert-danger m-3 d-none" id="error-router"></div>
+                                <pre class="m-0 p-3 code-box" id="output-router">Network Automation & Assurance Platform (NAAP) &bull; FRRouting Command Runner Ready.
+Click "Show IP Route", "Show Interfaces", or "Deploy Interface" to run operations.</pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========================================================================= -->
+            <!-- TAB 4: SWITCH OPERATIONS (NAPALM / ARISTA CEOS)                          -->
+            <!-- ========================================================================= -->
+            <div class="dnac-tab-pane d-none" id="pane-switch">
+                <div class="dnac-card p-3 mb-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 border-bottom mb-3">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="device-icon-box bg-info-subtle text-info">
+                                <i class="fa-solid fa-ethernet fs-4"></i>
+                            </div>
+                            <div>
+                                <h5 class="mb-0 fw-bold text-dark">Arista cEOS Switch Operations</h5>
+                                <span class="small text-muted font-monospace">Driver: NAPALM EOS &bull; Host: {{ switch_host }}:{{ switch_port }} &bull; eAPI HTTPS</span>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-sm btn-outline-info" id="btn-switch-connect" onclick="executeAction('switch', '/switch/connect', 'POST')">
+                                <i class="fa-solid fa-link me-1"></i> Connect Switch
+                            </button>
+                            <button class="btn btn-sm btn-outline-warning" id="btn-switch-rollback" onclick="executeAction('switch', '/switch/rollback', 'POST')">
+                                <i class="fa-solid fa-rotate-left me-1"></i> Rollback
+                            </button>
+                            <button class="btn btn-sm btn-outline-secondary" id="btn-switch-disconnect" onclick="executeAction('switch', '/switch/disconnect', 'POST')">
+                                <i class="fa-solid fa-power-off me-1"></i> Disconnect
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Command Action Bar -->
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <button class="btn btn-info text-white btn-action" id="btn-switch-facts" onclick="executeAction('switch', '/switch/facts', 'GET')">
+                            <i class="fa-solid fa-server me-1"></i> Get Facts
+                        </button>
+                        <button class="btn btn-outline-info btn-action" id="btn-switch-interfaces" onclick="executeAction('switch', '/switch/interfaces', 'GET')">
+                            <i class="fa-solid fa-network-wired me-1"></i> Get Interfaces
+                        </button>
+                        <button class="btn btn-outline-info btn-action" id="btn-switch-vlans" onclick="executeAction('switch', '/switch/vlans', 'GET')">
+                            <i class="fa-solid fa-layer-group me-1"></i> Get VLANs
+                        </button>
+                    </div>
+
+                    <!-- Cisco DNA Policy / Interface Description Provisioning Card -->
+                    <div class="card bg-light border p-3 mb-3 rounded">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <i class="fa-solid fa-pen-to-square text-info"></i>
+                            <span class="fw-bold small text-dark text-uppercase">Cisco DNA Policy & Description Staging Pipeline</span>
+                        </div>
+                        <div class="row g-2 align-items-center">
+                            <div class="col-12 col-md-3">
+                                <label class="form-label small fw-semibold text-secondary mb-1">Target Port / Interface</label>
+                                <input type="text" class="form-control form-control-sm" id="switch-iface-name" value="Ethernet1" placeholder="e.g. Ethernet1">
+                            </div>
+                            <div class="col-12 col-md-4">
+                                <label class="form-label small fw-semibold text-secondary mb-1">Interface Description Tag</label>
+                                <input type="text" class="form-control form-control-sm" id="switch-iface-desc" value="High-Speed Backbone to FRR Router" placeholder="e.g. Backbone Link">
+                            </div>
+                            <div class="col-12 col-md-5 d-flex gap-2 align-items-end pt-md-4">
+                                <button class="btn btn-info text-white btn-sm flex-fill fw-semibold" id="btn-switch-cfg-desc" onclick="configureSwitchDescription()">
+                                    <i class="fa-solid fa-code-merge me-1"></i> Stage & Commit (NAPALM)
+                                </button>
+                                <button class="btn btn-outline-info btn-sm flex-fill fw-semibold" id="btn-switch-vfy-desc" onclick="verifySwitchConfiguration()">
+                                    <i class="fa-solid fa-shield-halved me-1"></i> Verify Port State
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Result Console for Switch -->
+                    <div class="result-container" id="container-switch">
+                        <div class="result-card card border">
+                            <div class="card-header bg-navy-header d-flex justify-content-between align-items-center py-2">
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="terminal-dots d-flex gap-1">
+                                        <span class="dot red"></span>
+                                        <span class="dot yellow"></span>
+                                        <span class="dot green"></span>
+                                    </div>
+                                    <span class="fw-semibold text-light small font-monospace ms-2">
+                                        ceos-switch-01: eAPI &bull; <span id="label-switch">Idle</span>
+                                    </span>
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="badge bg-secondary" id="status-switch">READY</span>
+                                    <span class="badge bg-dark text-muted border small font-monospace" id="time-switch">--:--:--</span>
+                                    <button class="btn btn-sm btn-link text-light text-decoration-none py-0" onclick="copyResult('output-switch')" title="Copy Output">
+                                        <i class="fa-regular fa-copy"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="card-body p-0 position-relative">
+                                <div class="loading-overlay d-none" id="loader-switch">
+                                    <div class="spinner-border text-info" role="status">
+                                        <span class="visually-hidden">Loading...</span>
+                                    </div>
+                                    <span class="ms-2 fw-semibold text-light">Executing NAPALM transactional eAPI on Arista cEOS...</span>
+                                </div>
+                                <div class="alert alert-danger m-3 d-none" id="error-switch"></div>
+                                <pre class="m-0 p-3 code-box" id="output-switch">Network Automation & Assurance Platform (NAAP) &bull; Arista cEOS Switch Control Ready.
+Click "Get Facts", "Get Interfaces", or "Stage & Commit" to run operations.</pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========================================================================= -->
+            <!-- TAB 5: FASTAPI CONTROLLER                                                -->
+            <!-- ========================================================================= -->
+            <div class="dnac-tab-pane d-none" id="pane-controller">
+                <div class="dnac-card p-3 mb-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 border-bottom mb-3">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="device-icon-box bg-primary-subtle text-primary">
+                                <i class="fa-solid fa-microchip fs-4"></i>
+                            </div>
+                            <div>
+                                <h5 class="mb-0 fw-bold text-dark">FastAPI Network Automation Controller</h5>
+                                <span class="small text-muted font-monospace">REST API Orchestrator &bull; Host: {{ controller_url }}</span>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a href="http://localhost:8000/docs" target="_blank" class="btn btn-sm btn-outline-primary">
+                                <i class="fa-solid fa-book-open me-1"></i> Swagger API Docs <i class="fa-solid fa-up-right-from-square ms-1 small"></i>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <button class="btn btn-primary btn-action" id="btn-ctrl-health" onclick="executeAction('controller', '/controller/health', 'GET')">
+                            <i class="fa-solid fa-heart-pulse me-1"></i> Check Controller Health
+                        </button>
+                        <button class="btn btn-outline-primary btn-action" id="btn-ctrl-devices" onclick="executeAction('controller', '/controller/devices', 'GET')">
+                            <i class="fa-solid fa-boxes-stacked me-1"></i> Device Inventory
+                        </button>
+                        <button class="btn btn-outline-primary btn-action" id="btn-ctrl-status" onclick="executeAction('controller', '/controller/status', 'GET')">
+                            <i class="fa-solid fa-chart-line me-1"></i> Controller Status
+                        </button>
+                        <button class="btn btn-outline-secondary btn-action" id="btn-ctrl-topology" onclick="executeAction('controller', '/controller/topology', 'GET')">
+                            <i class="fa-solid fa-diagram-project me-1"></i> Topology Mapping
+                        </button>
+                    </div>
+
+                    <!-- Result Console for Controller -->
+                    <div class="result-container" id="container-controller">
+                        <div class="result-card card border">
+                            <div class="card-header bg-navy-header d-flex justify-content-between align-items-center py-2">
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="terminal-dots d-flex gap-1">
+                                        <span class="dot red"></span>
+                                        <span class="dot yellow"></span>
+                                        <span class="dot green"></span>
+                                    </div>
+                                    <span class="fw-semibold text-light small font-monospace ms-2">
+                                        controller@fastapi: REST &bull; <span id="label-controller">Idle</span>
+                                    </span>
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="badge bg-secondary" id="status-controller">READY</span>
+                                    <span class="badge bg-dark text-muted border small font-monospace" id="time-controller">--:--:--</span>
+                                    <button class="btn btn-sm btn-link text-light text-decoration-none py-0" onclick="copyResult('output-controller')" title="Copy Output">
+                                        <i class="fa-regular fa-copy"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="card-body p-0 position-relative">
+                                <div class="loading-overlay d-none" id="loader-controller">
+                                    <div class="spinner-border text-primary" role="status">
+                                        <span class="visually-hidden">Loading...</span>
+                                    </div>
+                                    <span class="ms-2 fw-semibold text-light">Calling FastAPI Controller REST API...</span>
+                                </div>
+                                <div class="alert alert-danger m-3 d-none" id="error-controller"></div>
+                                <pre class="m-0 p-3 code-box" id="output-controller">Network Automation & Assurance Platform (NAAP) &bull; FastAPI Controller Interface Ready.
+Click "Check Controller Health" or "Device Inventory" to execute.</pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========================================================================= -->
+            <!-- TAB 6: FABRIC TOPOLOGY                                                   -->
+            <!-- ========================================================================= -->
+            <div class="dnac-tab-pane d-none" id="pane-topology">
+                <div class="dnac-card p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <div>
+                            <h5 class="mb-0 fw-bold text-dark"><i class="fa-solid fa-diagram-project me-2 text-primary"></i>SD-WAN Fabric Topology & Interconnect Map</h5>
+                            <span class="small text-muted">Subnet: 172.20.0.0/16 &bull; Segment: Bridge Fabric &bull; Autonomous Systems: 65001 / 65002</span>
+                        </div>
+                        <span class="badge bg-success-subtle text-success px-3 py-2 border"><i class="fa-solid fa-circle-check me-1"></i>All Links Converged</span>
+                    </div>
+
+                    <!-- Visual Node Topology Grid -->
+                    <div class="row g-4 justify-content-center text-center my-3">
+                        <!-- Dashboard UI Node -->
+                        <div class="col-12 col-md-3">
+                            <div class="topology-node-card p-3 border rounded shadow-sm bg-white">
+                                <div class="node-icon bg-secondary-subtle text-secondary mx-auto mb-2">
+                                    <i class="fa-solid fa-desktop fs-3"></i>
+                                </div>
+                                <h6 class="fw-bold mb-1">Flask Dashboard</h6>
+                                <span class="badge bg-secondary mb-2">172.20.0.40:5000</span>
+                                <div class="small text-muted">UI & REST Proxy</div>
+                            </div>
+                        </div>
+
+                        <!-- Interconnect Connector Line -->
+                        <div class="col-12 col-md-1 d-flex align-items-center justify-content-center">
+                            <i class="fa-solid fa-arrow-right text-primary fs-3 d-none d-md-block"></i>
+                            <i class="fa-solid fa-arrow-down text-primary fs-3 d-md-none"></i>
+                        </div>
+
+                        <!-- FastAPI Controller Node -->
+                        <div class="col-12 col-md-3">
+                            <div class="topology-node-card p-3 border rounded shadow-sm bg-white">
+                                <div class="node-icon bg-primary-subtle text-primary mx-auto mb-2">
+                                    <i class="fa-solid fa-microchip fs-3"></i>
+                                </div>
+                                <h6 class="fw-bold mb-1">FastAPI Controller</h6>
+                                <span class="badge bg-primary mb-2">172.20.0.10:8000</span>
+                                <div class="small text-muted">Orchestrator & Inventory</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Core Fabric Interconnect Row -->
+                    <div class="row g-4 justify-content-center text-center my-4">
+                        <!-- Router Node -->
+                        <div class="col-12 col-md-4">
+                            <div class="topology-node-card p-3 border border-success border-opacity-50 rounded shadow-sm bg-white">
+                                <div class="node-icon bg-success-subtle text-success mx-auto mb-2">
+                                    <i class="fa-solid fa-route fs-3"></i>
+                                </div>
+                                <h6 class="fw-bold mb-1">FRR Core Router</h6>
+                                <span class="badge bg-success mb-2">172.20.0.20:22 (SSH)</span>
+                                <div class="small text-muted">BGP AS 65001 &bull; OSPF Area 0</div>
+                                <div class="small text-success fw-semibold mt-1">Interface eth0 / lo100</div>
+                            </div>
+                        </div>
+
+                        <!-- Interlink Trunk -->
+                        <div class="col-12 col-md-3 d-flex flex-column align-items-center justify-content-center">
+                            <span class="badge bg-dark text-light px-3 py-1 mb-1 font-monospace small">10 Gbps Trunk</span>
+                            <div class="interlink-line w-100 my-1"></div>
+                            <span class="small text-muted font-monospace">BGP Peering &bull; VLAN 10</span>
+                        </div>
+
+                        <!-- Switch Node -->
+                        <div class="col-12 col-md-4">
+                            <div class="topology-node-card p-3 border border-info border-opacity-50 rounded shadow-sm bg-white">
+                                <div class="node-icon bg-info-subtle text-info mx-auto mb-2">
+                                    <i class="fa-solid fa-network-wired fs-3"></i>
+                                </div>
+                                <h6 class="fw-bold mb-1">Arista cEOS Switch</h6>
+                                <span class="badge bg-info mb-2">172.20.0.30:443 (eAPI)</span>
+                                <div class="small text-muted">VLAN 10, 20, 30 &bull; 802.1Q</div>
+                                <div class="small text-info fw-semibold mt-1">Ethernet1 / Management0</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Cisco DNA Center Footer -->
+    <footer class="dnac-footer d-flex align-items-center justify-content-between px-4 py-2 border-top">
+        <div class="small text-muted">
+            <span class="fw-semibold">Network Automation & Assurance Platform (NAAP)</span> &bull; Production Multi-Vendor Fabric
+        </div>
+        <div class="small text-muted">
+            Connected to SD-WAN Fabric &bull; Python 3.11 &bull; Netmiko &bull; NAPALM &bull; Docker Desktop
+        </div>
+    </footer>
+
+    <!-- Bootstrap 5 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Cisco DNA Custom Scripts -->
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

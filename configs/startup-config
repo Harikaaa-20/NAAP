@@ -1,0 +1,53 @@
+! ========================================================
+! Arista cEOS-lab Startup Configuration (startup-config)
+! Hostname: ceos-switch-01
+! Network Automation Platform
+! ========================================================
+
+!
+transceiver qsfp default-mode 4x10G
+!
+service routing protocols model multi-agent
+!
+hostname ceos-switch-01
+!
+username admin privilege 15 secret admin
+!
+vlan 10
+   name DATA_VLAN
+!
+vlan 20
+   name VOICE_VLAN
+!
+vlan 30
+   name MANAGEMENT_VLAN
+!
+interface Ethernet1
+   description Link to FRR Router
+   switchport mode access
+   switchport access vlan 10
+!
+interface Ethernet2
+   description Server Port 01
+   switchport mode access
+   switchport access vlan 20
+!
+interface Ethernet3
+   description Server Port 02
+   switchport mode access
+   switchport access vlan 30
+!
+interface Management0
+   description Management Interface
+   ip address 172.20.0.30/16
+!
+ip routing
+!
+management api http-commands
+   no shutdown
+   protocol https
+   protocol http
+   no protocol https ssl profile
+!
+end
+

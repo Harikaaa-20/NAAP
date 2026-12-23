@@ -1,0 +1,36 @@
+FROM frrouting/frr:latest
+
+LABEL maintainer="Network Automation Team"
+LABEL description="FRRouting Router with OpenSSH and vtysh management"
+
+# Install OpenSSH server, Bash, sudo, and network utilities
+RUN apk update && \
+    apk add --no-cache \
+        openssh \
+        openssh-server \
+        bash \
+        sudo \
+        shadow \
+        iproute2 \
+        procps \
+        curl \
+        net-tools
+
+# Prepare SSH directory and generate host keys
+RUN mkdir -p /var/run/sshd /etc/ssh && \
+    ssh-keygen -A
+
+# Copy configurations and entrypoint script
+COPY configs/frr.conf /etc/frr/custom/frr.conf
+COPY configs/daemons /etc/frr/custom/daemons
+COPY docker/router_entrypoint.sh /usr/local/bin/router_entrypoint.sh
+RUN chmod +x /usr/local/bin/router_entrypoint.sh
+
+# Expose SSH and BGP/OSPF ports
+EXPOSE 22 179 2601 2604 2605
+
+HEALTHCHECK --interval=10s --timeout=5s --start-period=10s --retries=3 \
+    CMD pgrep -x sshd > /dev/null && vtysh -c "show version" > /dev/null || exit 1
+
+ENTRYPOINT ["/usr/local/bin/router_entrypoint.sh"]
+
