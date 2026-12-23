@@ -5,13 +5,41 @@ A containerized, web-based network automation dashboard built with **Flask**, **
 ## Architecture
 
 ```
-Browser (Fetch API + Chart.js)
-   │
-   ▼ HTTP (:5001)
-Flask Dashboard & API Proxy (172.20.0.40:5000)
-   ├── HTTP REST ──────► FastAPI Controller (172.20.0.10:8000)
-   ├── Netmiko (SSH) ──► FRRouting Router   (172.20.0.20:22)
-   └── NAPALM (eAPI) ──► Arista cEOS Switch (172.20.0.30:443)
+                           +------------------------+
+                           |   Browser / Operator   |
+                           +-----------+------------+
+                                       |
+                                       | HTTP / Fetch API (:5001)
+                                       v
+                     +------------------------------------+
+                     |        NAAP Web UI (Flask)         |
+                     |    (Container 172.20.0.40:5000)    |
+                     |  - Assurance Telemetry Analytics   |
+                     |  - Device Inventory & Health       |
+                     |  - Router & Switch Command Runner  |
+                     +-----------------+------------------+
+                                       |
+                                       | Direct Python Imports
+                                       v
+                     +------------------------------------+
+                     |     Python Automation Backend      |
+                     |  (controller_client / netmiko /    |
+                     |             napalm)                |
+                     +---+------------------+-----------+-+
+                         |                  |           |
+            REST API     |          Netmiko |           | NAPALM EOS
+            (HTTP 8000)  |          (SSH 22)|           | (HTTPS 443 eAPI)
+                         v                  v           v
+           +--------------------+  +------------+  +----------------+
+           | FastAPI Controller |  | FRRouting  |  |  Arista cEOS   |
+           |    (Inventory &    |  |   Router   |  |     Switch     |
+           |     Topology)      |  | (172.20.   |  | (172.20.0.30)  |
+           |   (172.20.0.10)    |  |   0.20)    |  +----------------+
+           +--------------------+  +------------+
+                                         ^                 ^
+                                         |  BGP / OSPF     |
+                                         +-----------------+
+                                      sdwan-net (172.20.0.0/16)
 ```
 
 - **Flask** directly imports `router_netmiko` and `switch_napalm` for device operations, and calls the **FastAPI Controller** over HTTP via `controller_client.py`.
