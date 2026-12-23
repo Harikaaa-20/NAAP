@@ -30,8 +30,8 @@ Flask Dashboard & API Proxy (172.20.0.40:5000)
 **Prerequisites:** Docker Desktop (with WSL 2 on Windows 11) and Docker Compose.
 
 ```bash
-git clone https://github.com/Harikaaa-20/network-automation-platform.git
-cd network-automation-platform
+git clone https://github.com/Harikaaa-20/NAAP.git
+cd NAAP
 cp .env.example .env
 docker compose up --build -d
 ```
